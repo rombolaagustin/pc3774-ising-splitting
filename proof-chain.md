@@ -4,7 +4,7 @@
 
 Even periodic ring of L ≥ 4 spins,
 
-H = −Σ_j Z_j Z_{j+1} + λV, V = Σ_{i≠j} f(d_ij) X_i X_j, with λ > 0, f ≥ 0 independent of L, d_ij the ring distance.
+H = −Σ_j Z_j Z_{j+1} + λV, V = Σ_{i≠j} f(d_ij) X_i X_j, with λ > 0, f ≥ 0 and d_ij the ring distance. In Theorem A f does not depend on L; Proposition 2 also allows profiles that do.
 
 Let S = ∏_j X_j, let E_± be the lowest energies in the sectors S = ±1, δ = E_− − E_+, and F = Σ_{r=1}^{L−1} f(min(r, L−r)). Assumptions:
 
@@ -35,7 +35,7 @@ The proof has two parts.
 - **(G)** in each sector E_± is a simple eigenvalue and the rest of the spectrum of that sector lies at least g above it;
 - **(O)** ⟨ψ_±, (Σ_j Z_j)² ψ_±⟩ ≥ c₀L² with c₀ = 1 − 4λb/g > 0.
 
-**Proposition 2 (splitting from gap and order).** Let f ≥ 0 be any profile with F = o(L) and λFL/g ≥ 1 for which (G) and (O) hold with g, c₀ > 0 independent of L. Then there are C, c > 0 independent of L such that for all large L
+**Proposition 2 (splitting from gap and order).** Let f ≥ 0 be any profile, possibly depending on L, with F = o(L) and λFL/g ≥ 1 for which (G) and (O) hold with g, c₀ > 0 independent of L. Then there are C, c > 0 independent of L such that for all large L
 
 |δ| ≤ C·(1+λFL)·exp(−c·√(gL/(λF))).
 

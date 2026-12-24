@@ -1,5 +1,7 @@
 # Theorem B: the exponent (1+α)/2 in the all-to-all model of Granet and Levin
 
+**Status.** Theorem B and Proposition C are superseded by [proof-sharp.md](proof-sharp.md), which proves the exact leading constant and needs no gap hypothesis. The remark on α = 1 in Section 6 is not covered there. This file is kept because that proof uses Sections 1 to 5 and 7.1.
+
 ## 0. Statements
 
 Model of arXiv:2512.02809, Eq. (2.1), on a ring of L spins, L even:
@@ -206,7 +208,7 @@ N is bounded by a power of L, so the prefactor is absorbed in C'. Since S₀ = 2
 
 ## 8. Checks
 
-None of these replaces a step of the proof. `scripts/certify.py` certifies the numerical constants of both proofs with interval and rational arithmetic (80 checks). It covers the constants, not the analytic steps. Separate lemmas are checked in Lean (`lean/README.md`).
+None of these replaces a step of the proof. `scripts/certify.py` certifies the numerical constants of this file and of `proof-chain.md` with interval and rational arithmetic (80 checks). It covers the constants, not the analytic steps. Separate lemmas are checked in Lean (`lean/README.md`).
 
 | Claim | Script | Result |
 |---|---|---|
@@ -218,7 +220,7 @@ None of these replaces a step of the proof. `scripts/certify.py` certifies the n
 | Section 7.1 with jumps and short excursions, and the non-cyclic counterexample | `reg.py` | 180 paths, L = 32–64: sign (−1)^n always, no violation |
 | Irregular windows and Berezin inequality (7.2) | `irr.py` | no violation in 1466 windows, with much larger ε', τ₀ and ι than in the proof; 12 of 12 cases |
 
-Exact −ln|δ| from the reduction (`esc.py α λ`) against the instanton formula with its next terms (README, Eq. (P), with m = v = 1):
+Exact −ln|δ| from the reduction (`esc.py α λ`) against the instanton formula with its next terms (Eq. (P) of `prediction.md`, with m = v = 1):
 
 | α, λ | L = 20 | L = 32 | L = 40 |
 |---|---|---|---|

@@ -17,6 +17,7 @@ Part 6: Step B, the bulk gap of the full Hamiltonian gives the gap in each secto
 Part 7: Steps C and D, the gap and weak coupling give the order.
 Part 8: Proposition 1 and Theorem A (the order property is no longer assumed).
 Part 9: the hypotheses can be satisfied.
+Part 10: the same upper bounds for the ring with chord distance.
 -/
 
 open Finset Matrix
@@ -3333,6 +3334,257 @@ theorem theoremA_finite_hypotheses_satisfiable (α : ℝ) (hα0 : 0 < α) (hα1 
     have := mul_le_mul_of_nonneg_right c0 hL0.le
     nlinarith
 
+/-! ## Part 10: the bounds of Theorem A for the chord distance
+
+`f(r) = ((L/π) sin(π r / L))^(-α)` depends on `L`; Proposition 1 and the finite-size theorems
+allow it, because on `{1, …, L/2}` it is nonincreasing, convex and at most `(π/2)^α r^(-α)`. -/
+
+/-- `f(r) = ((L/π) sin(π r / L))^(-α)`. -/
+noncomputable def chord (L : ℕ) (α : ℝ) (r : ℕ) : ℝ :=
+  ((L : ℝ) / Real.pi * Real.sin (Real.pi * r / L)) ^ (-α)
+
+/-- The same profile, set to `0` beyond `L / 2`, where it is never used. -/
+noncomputable def chordT (M : ℕ) (α : ℝ) (r : ℕ) : ℝ := if r ≤ M then chord (2 * M) α r else 0
+
+lemma chainH_chordT (M : ℕ) [NeZero M] (lam α : ℝ) :
+    chainH (L := 2 * M) lam (chordT M α) = chainH (L := 2 * M) lam (chord (2 * M) α) := by
+  ext σ τ
+  simp only [chainH, of_apply]
+  congr 2
+  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
+  have h : ringDist i j ≤ M := by have := ringDist_le i j; omega
+  simp only [chordT, if_pos h]
+
+/-- The chord distance on `{1, …, M}` lies between `2 r / π` and `r`. -/
+lemma chord_base {M r : ℕ} (hr : 1 ≤ r) (hrM : r ≤ M) :
+    2 / Real.pi * r ≤ ((2 * M : ℕ) : ℝ) / Real.pi * Real.sin (Real.pi * r / ((2 * M : ℕ) : ℝ)) ∧
+    ((2 * M : ℕ) : ℝ) / Real.pi * Real.sin (Real.pi * r / ((2 * M : ℕ) : ℝ)) ≤ r := by
+  have hpi := Real.pi_pos
+  have hL : (0 : ℝ) < ((2 * M : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < 2 * M)
+  have h0 : 0 ≤ Real.pi * r / ((2 * M : ℕ) : ℝ) := by positivity
+  have h1 : Real.pi * r / ((2 * M : ℕ) : ℝ) ≤ Real.pi / 2 := by
+    rw [div_le_div_iff₀ hL (by norm_num)]
+    have : (r : ℝ) * 2 ≤ ((2 * M : ℕ) : ℝ) := by exact_mod_cast (by omega : r * 2 ≤ 2 * M)
+    nlinarith
+  have hc : 0 ≤ ((2 * M : ℕ) : ℝ) / Real.pi := by positivity
+  constructor
+  · calc 2 / Real.pi * r
+        = ((2 * M : ℕ) : ℝ) / Real.pi * (2 / Real.pi * (Real.pi * r / ((2 * M : ℕ) : ℝ))) := by
+          field_simp
+      _ ≤ _ := mul_le_mul_of_nonneg_left (Real.mul_le_sin h0 h1) hc
+  · calc _ ≤ ((2 * M : ℕ) : ℝ) / Real.pi * (Real.pi * r / ((2 * M : ℕ) : ℝ)) :=
+          mul_le_mul_of_nonneg_left (Real.sin_le h0) hc
+      _ = r := by field_simp
+
+lemma chord_base_pos {M r : ℕ} (hr : 1 ≤ r) (hrM : r ≤ M) :
+    0 < ((2 * M : ℕ) : ℝ) / Real.pi * Real.sin (Real.pi * r / ((2 * M : ℕ) : ℝ)) := by
+  have hpi := Real.pi_pos
+  have : (0 : ℝ) < r := by exact_mod_cast hr
+  exact lt_of_lt_of_le (by positivity) (chord_base hr hrM).1
+
+/-- `f(r) ≤ (π/2)^α r^(-α)` on `{1, …, M}`. -/
+lemma chordT_le {M : ℕ} {α : ℝ} (hα : 0 ≤ α) (r : ℕ) (hr : 1 ≤ r) :
+    chordT M α r ≤ (Real.pi / 2) ^ α * (r : ℝ) ^ (-α) := by
+  have hpi := Real.pi_pos
+  have hr0 : (0 : ℝ) < r := by exact_mod_cast hr
+  unfold chordT
+  split_ifs with h
+  · unfold chord
+    calc _ ≤ (2 / Real.pi * r) ^ (-α) :=
+          Real.rpow_le_rpow_of_nonpos (by positivity) (chord_base hr h).1 (by linarith)
+      _ = _ := by
+          rw [Real.mul_rpow (by positivity) hr0.le, Real.rpow_neg (by positivity),
+            ← Real.inv_rpow (by positivity), inv_div]
+  · positivity
+
+/-- `r^(-α) ≤ f(r)` on `{1, …, M}`. -/
+lemma chordT_ge {M r : ℕ} {α : ℝ} (hα : 0 ≤ α) (hr : 1 ≤ r) (h : r ≤ M) :
+    (r : ℝ) ^ (-α) ≤ chordT M α r := by
+  unfold chordT chord
+  rw [if_pos h]
+  exact Real.rpow_le_rpow_of_nonpos (chord_base_pos hr h) (chord_base hr h).2 (by linarith)
+
+lemma profile_chordT {M : ℕ} {α : ℝ} (hα : 0 ≤ α) : Profile M (chordT M α) where
+  nonneg r := by
+    unfold chordT
+    split_ifs with h
+    · rcases Nat.eq_zero_or_pos r with h0 | h0
+      · subst h0; unfold chord; simp only [Nat.cast_zero, mul_zero, zero_div, Real.sin_zero]
+        exact Real.rpow_nonneg le_rfl _
+      · exact Real.rpow_nonneg (chord_base_pos h0 h).le _
+    · exact le_rfl
+  anti r hr hrM := by
+    have hpi := Real.pi_pos
+    have hL : (0 : ℝ) < ((2 * M : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < 2 * M)
+    unfold chordT chord
+    rw [if_pos hrM, if_pos (by omega)]
+    refine Real.rpow_le_rpow_of_nonpos (chord_base_pos hr (by omega)) ?_ (by linarith)
+    refine mul_le_mul_of_nonneg_left (Real.sin_le_sin_of_le_of_le_pi_div_two ?_ ?_ ?_)
+      (by positivity)
+    · have : 0 ≤ Real.pi * (r : ℝ) / ((2 * M : ℕ) : ℝ) := by positivity
+      linarith
+    · rw [div_le_div_iff₀ hL (by norm_num)]
+      have : ((r + 1 : ℕ) : ℝ) * 2 ≤ ((2 * M : ℕ) : ℝ) := by
+        exact_mod_cast (by omega : (r + 1) * 2 ≤ 2 * M)
+      nlinarith
+    · exact div_le_div_of_nonneg_right
+        (mul_le_mul_of_nonneg_left (by push_cast; linarith) hpi.le) hL.le
+  convex r hr hrM := by
+    have hpi := Real.pi_pos
+    have hL : (0 : ℝ) < ((2 * M : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < 2 * M)
+    have p0 := chord_base_pos (M := M) hr (by omega)
+    have p1 := chord_base_pos (M := M) (r := r + 1) (by omega) (by omega)
+    have p2 := chord_base_pos (M := M) (r := r + 2) (by omega) hrM
+    unfold chordT chord
+    rw [if_pos (by omega), if_pos (by omega), if_pos hrM]
+    set A := ((2 * M : ℕ) : ℝ) / Real.pi * Real.sin (Real.pi * (r : ℝ) / ((2 * M : ℕ) : ℝ)) with hA
+    set B := ((2 * M : ℕ) : ℝ) / Real.pi *
+      Real.sin (Real.pi * ((r + 1 : ℕ) : ℝ) / ((2 * M : ℕ) : ℝ)) with hB
+    set C := ((2 * M : ℕ) : ℝ) / Real.pi *
+      Real.sin (Real.pi * ((r + 2 : ℕ) : ℝ) / ((2 * M : ℕ) : ℝ)) with hC
+    have key : A * C ≤ B ^ 2 := by
+      set x := Real.pi * ((r + 1 : ℕ) : ℝ) / ((2 * M : ℕ) : ℝ) with hx
+      set h := Real.pi / ((2 * M : ℕ) : ℝ) with hh
+      have e0 : Real.pi * (r : ℝ) / ((2 * M : ℕ) : ℝ) = x - h := by
+        rw [hx, hh]; push_cast; ring
+      have e2 : Real.pi * ((r + 2 : ℕ) : ℝ) / ((2 * M : ℕ) : ℝ) = x + h := by
+        rw [hx, hh]; push_cast; ring
+      have e : Real.sin (x - h) * Real.sin (x + h) ≤ Real.sin x ^ 2 := by
+        rw [Real.sin_sub, Real.sin_add]
+        have c1 := Real.sin_sq_add_cos_sq x
+        have c2 := Real.sin_sq_add_cos_sq h
+        have : (Real.sin x * Real.cos h - Real.cos x * Real.sin h)
+            * (Real.sin x * Real.cos h + Real.cos x * Real.sin h)
+            = Real.sin x ^ 2 - Real.sin h ^ 2 := by
+          linear_combination (-(Real.sin h ^ 2)) * c1 + Real.sin x ^ 2 * c2
+        rw [this]; nlinarith [sq_nonneg (Real.sin h)]
+      rw [hA, hC, e0, e2, hB]
+      have c0 : 0 ≤ (((2 * M : ℕ) : ℝ) / Real.pi) ^ 2 := sq_nonneg _
+      nlinarith [mul_le_mul_of_nonneg_left e c0]
+    have h1 : B ^ (-α) ≤ A ^ (-α / 2) * C ^ (-α / 2) := by
+      rw [← Real.mul_rpow p0.le p2.le]
+      calc B ^ (-α) = (B ^ 2) ^ (-α / 2) := by
+            rw [← Real.rpow_natCast B 2, ← Real.rpow_mul p1.le]; congr 1; push_cast; ring
+        _ ≤ _ := Real.rpow_le_rpow_of_nonpos (mul_pos p0 p2) key (by linarith)
+    have sA : A ^ (-α) = (A ^ (-α / 2)) ^ 2 := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul p0.le]; congr 1; push_cast; ring
+    have sC : C ^ (-α) = (C ^ (-α / 2)) ^ 2 := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul p2.le]; congr 1; push_cast; ring
+    rw [sA, sC]
+    nlinarith [sq_nonneg (A ^ (-α / 2) - C ^ (-α / 2))]
+
+/-- `2 f(1) - f(2)` is eventually below every number larger than `2 - 2^(-α)`. -/
+lemma bcoef_chordT {α b : ℝ} (hα : 0 ≤ α) (hb : 2 - (2 : ℝ) ^ (-α) < b) :
+    ∃ M₀ : ℕ, ∀ M : ℕ, M₀ ≤ M → bcoef (chordT M α) ≤ b := by
+  have hpi := Real.pi_pos
+  have t0 : Filter.Tendsto (fun M : ℕ => Real.pi / ((2 * M : ℕ) : ℝ)) Filter.atTop (nhds 0) :=
+    Filter.Tendsto.div_atTop tendsto_const_nhds (tendsto_natCast_atTop_atTop.comp
+      (Filter.tendsto_atTop_mono (fun M => by simp; omega) Filter.tendsto_id))
+  have t1 : Filter.Tendsto (fun M : ℕ => Real.sinc (Real.pi / ((2 * M : ℕ) : ℝ)) ^ (-α))
+      Filter.atTop (nhds 1) := by
+    have h := (Real.continuous_sinc.tendsto 0).comp t0
+    rw [Real.sinc_zero] at h
+    have := h.rpow_const (p := -α) (Or.inl one_ne_zero)
+    rwa [Real.one_rpow] at this
+  have t2 := (t1.const_mul 2).sub_const ((2 : ℝ) ^ (-α))
+  rw [mul_one] at t2
+  obtain ⟨M₀, h⟩ := Filter.eventually_atTop.mp (t2.eventually_le_const hb)
+  refine ⟨max M₀ 2, fun M hM => ?_⟩
+  have hM2 : 2 ≤ M := le_trans (le_max_right _ _) hM
+  have h1 := h M (le_trans (le_max_left _ _) hM)
+  have h2 := chordT_ge (M := M) (r := 2) hα (by norm_num) hM2
+  have hL : (0 : ℝ) < ((2 * M : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < 2 * M)
+  have h3 : chordT M α 1 = Real.sinc (Real.pi / ((2 * M : ℕ) : ℝ)) ^ (-α) := by
+    unfold chordT chord
+    rw [if_pos (by omega), Real.sinc_of_ne_zero (by positivity)]
+    congr 1
+    rw [Nat.cast_one, mul_one]; field_simp
+  unfold bcoef
+  rw [h3]
+  push_cast at h2
+  linarith
+
+lemma chainOrder_mono {L : ℕ} {c c' : ℝ} (h : c' ≤ c) {ψ : (Fin L → Bool) → ℝ}
+    (hψ : ChainOrder c ψ) : ChainOrder c' ψ := by
+  unfold ChainOrder at *
+  exact le_trans (mul_le_mul_of_nonneg_right h (sq_nonneg _)) hψ
+
+/-- Proposition 1 for the chord distance, with constants that do not depend on `L`. -/
+lemma chord_data (α lam g : ℝ) (hα : 0 ≤ α) (hα1 : α ≤ 1) (hlam : 0 < lam) (hg : 0 < g)
+    (hweak : lam * (2 - (2 : ℝ) ^ (-α)) * (4 / g + 1 / 2) < 1) :
+    ∃ c₀ > 0, ∃ M₀ : ℕ, 2 ≤ M₀ ∧ ∀ (M : ℕ) [NeZero M], M₀ ≤ M →
+      SpectralGap (chainH (L := 2 * M) lam (chord (2 * M) α)) g →
+      ∀ (Ep Em : ℝ) (ψp ψm : (Fin (2 * M) → Bool) → ℝ),
+      IsSectorLowest (chainH lam (chord (2 * M) α)) flipAll 1 Ep ψp →
+      IsSectorLowest (chainH lam (chord (2 * M) α)) flipAll (-1) Em ψm →
+      IsSectorGround (chainH lam (chordT M α)) flipAll 1 Ep g ψp ∧
+      IsSectorGround (chainH lam (chordT M α)) flipAll (-1) Em g ψm ∧
+      ChainOrder c₀ ψp ∧ ChainOrder c₀ ψm := by
+  have hk : 0 < lam * (4 / g + 1 / 2) := by positivity
+  set β := 2 - (2 : ℝ) ^ (-α) with hβ
+  have hβ1 : 1 ≤ β := (bcoef_powerLaw_bounds α hα hα1).1
+  have hlt : β < 1 / (lam * (4 / g + 1 / 2)) := by
+    rw [lt_div_iff₀ hk]; linarith
+  obtain ⟨b, hb1, hb2⟩ := exists_between hlt
+  rw [lt_div_iff₀ hk] at hb2
+  have hwb : lam * b * (4 / g + 1 / 2) < 1 := by linarith
+  obtain ⟨_, hc⟩ := weak_coupling_c0 hlam.le (by linarith : 0 ≤ b) hg hwb
+  obtain ⟨M₀, hM₀⟩ := bcoef_chordT hα hb1
+  refine ⟨_, hc, max M₀ 2, le_max_right _ _, fun M _ hM hgap Ep Em ψp ψm hp hm => ?_⟩
+  have hM2 : 2 ≤ M := le_trans (le_max_right _ _) hM
+  have hbc := hM₀ M (le_trans (le_max_left _ _) hM)
+  rw [← chainH_chordT] at hgap hp hm
+  have hw : lam * bcoef (chordT M α) * (4 / g + 1 / 2) < 1 := by
+    refine lt_of_le_of_lt ?_ hwb
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hbc hlam.le) (by positivity)
+  obtain ⟨gp, gm, _, op, om, _⟩ :=
+    proposition1 M hM2 _ (profile_chordT hα) lam g hlam.le hg hw hgap Ep Em ψp ψm hp hm
+  have hmono : 1 - 4 * lam * b / g ≤ 1 - 4 * lam * bcoef (chordT M α) / g := by
+    have : 4 * lam * bcoef (chordT M α) / g ≤ 4 * lam * b / g :=
+      div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hbc (by positivity)) hg.le
+    linarith
+  exact ⟨gp, gm, chainOrder_mono hmono op, chainOrder_mono hmono om⟩
+
+/-- Upper bound for the ring with chord distance, `0 < α < 1`: `|δ| ≤ exp(-c L^(α/2))`. -/
+theorem chord_upper_powerLaw (α lam g : ℝ) (hα0 : 0 < α) (hα1 : α < 1) (hlam : 0 < lam)
+    (hg : 0 < g) (hweak : lam * (2 - (2 : ℝ) ^ (-α)) * (4 / g + 1 / 2) < 1) :
+    ∃ c > 0, ∃ M₀ : ℕ, ∀ (M : ℕ) [NeZero M], M₀ ≤ M →
+      SpectralGap (chainH (L := 2 * M) lam (chord (2 * M) α)) g →
+      ∀ (Ep Em : ℝ) (ψp ψm : (Fin (2 * M) → Bool) → ℝ),
+      IsSectorLowest (chainH lam (chord (2 * M) α)) flipAll 1 Ep ψp →
+      IsSectorLowest (chainH lam (chord (2 * M) α)) flipAll (-1) Em ψm →
+      |Em - Ep| ≤ Real.exp (-(c * ((2 * M : ℕ) : ℝ) ^ (α / 2))) := by
+  have hpi := Real.pi_pos
+  obtain ⟨c₀, hc₀, M₁, _, h1⟩ := chord_data α lam g hα0.le hα1.le hlam hg hweak
+  obtain ⟨c, hc, M₂, h2⟩ := chain_theoremA_powerLaw_pure α lam ((Real.pi / 2) ^ α) g c₀ hα0 hα1
+    hlam (by positivity) hg hc₀
+  refine ⟨c, hc, max M₁ M₂, fun M _ hM hgap Ep Em ψp ψm hp hm => ?_⟩
+  obtain ⟨gp, gm, op, om⟩ := h1 M (le_trans (le_max_left _ _) hM) hgap Ep Em ψp ψm hp hm
+  exact h2 M (le_trans (le_max_right _ _) hM) _ (profile_chordT (M := M) hα0.le).nonneg
+    (chordT_le hα0.le) Ep Em ψp ψm gp gm op om
+
+/-- Upper bound for the ring with chord distance, `α = 1`: `|δ| ≤ exp(-c √(L / log L))`. -/
+theorem chord_upper_alphaOne (lam g : ℝ) (hlam : 0 < lam) (hg : 0 < g)
+    (hweak : lam * (3 / 2) * (4 / g + 1 / 2) < 1) :
+    ∃ c > 0, ∃ M₀ : ℕ, ∀ (M : ℕ) [NeZero M], M₀ ≤ M →
+      SpectralGap (chainH (L := 2 * M) lam (chord (2 * M) 1)) g →
+      ∀ (Ep Em : ℝ) (ψp ψm : (Fin (2 * M) → Bool) → ℝ),
+      IsSectorLowest (chainH lam (chord (2 * M) 1)) flipAll 1 Ep ψp →
+      IsSectorLowest (chainH lam (chord (2 * M) 1)) flipAll (-1) Em ψm →
+      |Em - Ep| ≤ Real.exp (-(c * Real.sqrt ((2 * M : ℕ) / Real.log (2 * M : ℕ)))) := by
+  have hpi := Real.pi_pos
+  have hw : lam * (2 - (2 : ℝ) ^ (-(1 : ℝ))) * (4 / g + 1 / 2) < 1 := by
+    rw [Real.rpow_neg_one, show (2 : ℝ) - 2⁻¹ = 3 / 2 by norm_num]; exact hweak
+  obtain ⟨c₀, hc₀, M₁, _, h1⟩ := chord_data 1 lam g zero_le_one le_rfl hlam hg hw
+  obtain ⟨c, hc, M₂, h2⟩ := chain_theoremA_alphaOne_pure lam (Real.pi / 2) g c₀ hlam
+    (by positivity) hg hc₀
+  refine ⟨c, hc, max M₁ M₂, fun M _ hM hgap Ep Em ψp ψm hp hm => ?_⟩
+  obtain ⟨gp, gm, op, om⟩ := h1 M (le_trans (le_max_left _ _) hM) hgap Ep Em ψp ψm hp hm
+  refine h2 M (le_trans (le_max_right _ _) hM) _ (profile_chordT (M := M) zero_le_one).nonneg
+    (fun r hr => ?_) Ep Em ψp ψm gp gm op om
+  have := chordT_le (M := M) (α := 1) zero_le_one r hr
+  rwa [Real.rpow_one, Real.rpow_neg_one, ← div_eq_mul_inv] at this
+
 end IsingSplitting
 
 #print axioms IsingSplitting.double_commutator
@@ -3376,3 +3628,5 @@ end IsingSplitting
 #print axioms IsingSplitting.spectralGap_chain
 #print axioms IsingSplitting.prop1_hypotheses_at_zero
 #print axioms IsingSplitting.theoremA_finite_hypotheses_satisfiable
+#print axioms IsingSplitting.chord_upper_powerLaw
+#print axioms IsingSplitting.chord_upper_alphaOne
